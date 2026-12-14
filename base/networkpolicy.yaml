@@ -1,0 +1,35 @@
+# Ingress lock for argocd-mcp (argocd-mcp-docker#22, option B).
+#
+# argocd-mcp 0.9.0 runs with --allow-unauthenticated, so the network is the
+# only thing deciding who may call it. Only tinywebui-fork (twui) calls it.
+#
+# - Ingress: TCP 8080 from namespace tinywebui-fork only. twui is ambient,
+#   this namespace is not, so ztunnel sends plain TCP from the twui pod's own
+#   IP (seen in /proc/net/tcp of the argocd-mcp pod). No 15008 rule needed.
+# - Kubelet probes: kube-network-policies accepts traffic from root-owned
+#   node sockets ("meta skuid 0 accept"), so probes need no rule here.
+# - Egress is not restricted: the server needs DNS and the Argo CD API.
+#
+# This policy is enforced only on nodes labelled homelab/netpol-enforce=true
+# (not k8s-pi-node-01), so deployment.yaml pins the pod to those nodes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: argocd-mcp-allow-ingress-twui
+  namespace: argocd-mcp
+  labels:
+    app: argocd-mcp
+spec:
+  podSelector:
+    matchLabels:
+      app: argocd-mcp
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: tinywebui-fork
+    ports:
+    - port: 8080
+      protocol: TCP

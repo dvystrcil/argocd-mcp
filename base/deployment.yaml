@@ -18,6 +18,10 @@ spec:
       labels:
         app: argocd-mcp
     spec:
+      # NetworkPolicy is enforced only on nodes with this label (not the Pi).
+      # The ingress lock in networkpolicy.yaml is the only access control.
+      nodeSelector:
+        homelab/netpol-enforce: "true"
       imagePullSecrets:
         - name: argocd-mcp-harbor-pull
       securityContext:

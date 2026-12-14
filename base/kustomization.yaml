@@ -7,3 +7,4 @@ resources:
 - harbor-pull-secret.yaml
 - argocd-mcp-secrets.yaml
 - vpa.yaml
+- networkpolicy.yaml
